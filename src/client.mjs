@@ -30,7 +30,7 @@ export async function compile(paths) {
 export function debugSession() {
   const [cmd, args] = bridge();
   const dap = startDap(cmd, args);
-  let browser;
+  let browser, erroNavegador;
   dap.on('advpl/openUrl', async ({ url }) => {
     try {
       const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
@@ -38,10 +38,16 @@ export function debugSession() {
       // ADVPL_INSECURE_TLS=1 só para servidor com CA interna fora do NSS do Chromium.
       const page = await (await browser.newContext({ ignoreHTTPSErrors: process.env.ADVPL_INSECURE_TLS === '1' })).newPage();
       await page.goto(url);
-    } catch (e) { console.error(`SmartClient não abriu: ${e.message.replaceAll(url, '<url>')}`); }
+    } catch (e) {
+      // Sem navegador o programa nunca roda: fecha a sessão para quem espera o "stopped" não ficar parado até o timeout.
+      erroNavegador = `SmartClient não abriu: ${e.message.replaceAll(url, '<url>').split('\n')[0]}`;
+      console.error(erroNavegador);
+      dap.close();
+    }
   });
   return {
     ...dap,
+    get erroNavegador() { return erroNavegador; },
     // initialize → launch → breakpoints → configurationDone. sources: [{path, lines:[n...]}]
     async start(program, sources) {
       await dap.request('initialize', { clientID: 'advpl-agent', adapterID: 'totvs_language_web_debug', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path' });

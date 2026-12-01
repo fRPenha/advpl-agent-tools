@@ -21,5 +21,6 @@ try {
   }
 } catch (e) { r.erro = e.message; }
 finally { await dap.close(); }
+if (dap.erroNavegador) r.erro = dap.erroNavegador; // a causa real; o erro do loop é só consequência
 console.log(JSON.stringify(r));
 process.exit(r.erro ? 1 : 0); // o navegador e o broker deixam handles abertos
