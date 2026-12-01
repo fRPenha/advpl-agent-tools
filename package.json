@@ -1,0 +1,16 @@
+{
+  "name": "advpl-agent-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compila e depura ADVPL/TLPP por um agente de IA (code mode), sem VS Code e sem a senha passar pelo agente.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20.11" },
+  "bin": { "advpl-compile": "bin/compile.mjs", "advpl-debug": "bin/debug.mjs" },
+  "scripts": { "test": "node src/advpl.test.mjs" },
+  "dependencies": {
+    "@totvs/tds-da": "1.4.3",
+    "@totvs/tds-ls": "2.2.8",
+    "playwright-core": "1.65.2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "server": "protheus.example.com",
+  "port": 1234,
+  "secure": true,
+  "build": "7.00.240223P",
+  "environment": "dev",
+  "user": "seu.usuario",
+  "includes": ["/caminho/para/includes"],
+  "smartclientUrl": "https://protheus.example.com:1234/webapp/"
+}
