@@ -8,18 +8,23 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, watch, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { frame, onFrames, startLsp, debugToken } from './lsp.mjs';
 import { advplsBin } from './advpl.mjs';
 
 const die = (msg) => { console.error(msg); process.exit(2); };
 
 // O agente escolhe só o que roda; servidor, ambiente, token e navegador vêm da config.
+const WIN = process.platform === 'win32';
 const KEEP = ['program', 'programArguments', 'isMultiSession', 'enableTableSync', 'noDebug', 'stopOnEntry'];
 export function launchArgs(args, cfg, token, dir) {
   const a = Object.fromEntries(KEEP.filter((k) => args?.[k] !== undefined).map((k) => [k, args[k]]));
   return {
     ...a, type: 'totvs_language_web_debug', request: 'launch', name: 'advpl', token, environment: cfg.environment,
-    smartclientUrl: cfg.smartclientUrl, webNavigator: join(dir, 'nav.sh'), webNavigatorArgs: [], webAgent: '', webAgentArgs: [],
+    smartclientUrl: cfg.smartclientUrl,
+    // Windows não roda .sh: o "navegador" é o próprio node com nav.mjs.
+    ...(WIN ? { webNavigator: process.execPath, webNavigatorArgs: [join(dir, 'nav.mjs')] } : { webNavigator: join(dir, 'nav.sh'), webNavigatorArgs: [] }),
+    webAgent: '', webAgentArgs: [],
     cwb: dir, workspaceFolders: [dir],
   };
 }
@@ -54,7 +59,9 @@ export async function main(input = process.stdin) {
 
   const dir = mkdtempSync(join(tmpdir(), 'advpl-dbg-'));
   // LSP cifra o token com chaves em $HOME/.totvsls e o DA decifra com as mesmas: os dois usam o tmp da sessão como HOME.
-  const home = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: dir, TMPDIR: dir };
+  const home = WIN
+    ? { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, USERPROFILE: dir, HOME: dir, TEMP: dir, TMP: dir }
+    : { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: dir, TMPDIR: dir };
   const lsp = startLsp(advplsBin(cfg), { cwd: dir, env: home });
   let token;
   try { token = await debugToken(lsp, cfg, user, psw); }
@@ -63,7 +70,13 @@ export async function main(input = process.stdin) {
   const out = (msg) => process.stdout.write(frame(JSON.parse(redact(JSON.stringify(msg), secrets))));
 
   // O DA chama o "navegador" com a URL; o script só a grava, e o bridge a devolve como evento.
-  writeFileSync(join(dir, 'nav.sh'), `#!/bin/sh\nprintf '%s\\n' "$@" > '${join(dir, 'url.tmp')}' && mv '${join(dir, 'url.tmp')}' '${join(dir, 'url')}'\n`, { mode: 0o700 });
+  if (WIN) {
+    // shortcut: ordem dos args do DA no Windows não verificada; grava só os que parecem URL.
+    const [tmp, url] = [join(dir, 'url.tmp'), join(dir, 'url')].map((x) => JSON.stringify(x));
+    writeFileSync(join(dir, 'nav.mjs'), `import { writeFileSync, renameSync } from 'node:fs';\nwriteFileSync(${tmp}, process.argv.slice(2).filter((a) => /^https?:/i.test(a)).join('\\n') + '\\n');\nrenameSync(${tmp}, ${url});\n`);
+  } else {
+    writeFileSync(join(dir, 'nav.sh'), `#!/bin/sh\nprintf '%s\\n' "$@" > '${join(dir, 'url.tmp')}' && mv '${join(dir, 'url.tmp')}' '${join(dir, 'url')}'\n`, { mode: 0o700 });
+  }
   watch(dir, (_, f) => {
     if (f !== 'url' || !existsSync(join(dir, 'url'))) return;
     const url = readFileSync(join(dir, 'url'), 'utf8').trim().split('\n').pop();
@@ -86,4 +99,4 @@ export async function main(input = process.stdin) {
   p.on('exit', (code) => end(code ?? 1));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -1,6 +1,6 @@
 // Backend headless (sem VS Code): compila ADVPL/TLPP com o `advpls cli` da TOTVS.
 // Credencial só pelo ambiente: PROTHEUS_USER (ou config.user) e PROTHEUS_PSW.
-// O script INI vai por pipe (/dev/stdin): a senha não toca o disco. Só o resumo volta ao console.
+// O script INI vai por pipe (/dev/stdin): a senha não toca o disco (no Windows, arquivo temporário). Só o resumo volta ao console.
 //
 // Uso:
 //   node src/advpl.mjs compile <fonte...>   config em $ADVPL_CONFIG (padrão ./advpl.config.json)
@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const die = (msg) => { console.error(msg); process.exit(2); };
 
@@ -47,15 +48,24 @@ function run(cfg, programs) {
   for (const k of ['server', 'port', 'build', 'environment']) if (cfg[k] == null) die(`config sem "${k}"`);
   const bin = advplsBin(cfg);
   if (!existsSync(bin)) die(`advpls não encontrado em ${bin}`);
+  const script = buildScript(cfg, user, psw, programs);
   return new Promise((ok) => {
-    // O stdin do filho no Node é socket; o advpls só abre /dev/stdin se for pipe. O cat converte.
-    // shortcut: só POSIX (Linux/macOS); no Windows falta /dev/stdin, usar arquivo temporário 0600.
-    const p = spawn('sh', ['-c', 'cat | "$0" cli /dev/stdin', bin], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let p, tmp;
+    if (process.platform === 'win32') {
+      // Windows não tem /dev/stdin: o INI vai para um arquivo no tmp do usuário (ACL só dele) e sai no fim.
+      tmp = mkdtempSync(join(tmpdir(), 'advpl-ini-'));
+      writeFileSync(join(tmp, 'c.ini'), script, { mode: 0o600 });
+      p = spawn(bin, ['cli', join(tmp, 'c.ini')], { stdio: ['ignore', 'pipe', 'pipe'] });
+    } else {
+      // O stdin do filho no Node é socket; o advpls só abre /dev/stdin se for pipe. O cat converte.
+      p = spawn('sh', ['-c', 'cat | "$0" cli /dev/stdin', bin], { stdio: ['pipe', 'pipe', 'pipe'] });
+      p.stdin.end(script);
+    }
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));
-    p.stdin.end(buildScript(cfg, user, psw, programs));
     p.on('close', (code) => {
+      if (tmp) rmSync(tmp, { recursive: true, force: true });
       // Resumo: erros, avisos e resultado por fonte. Sem trace nem log de conexão.
       const lines = out.split('\n').filter((l) => /\[(ERROR|WARN|SUCCESS|FAIL)|error|warning|compiled|authenticat/i.test(l));
       const failed = code !== 0 || lines.some((l) => /\[(ERROR|FAIL)/.test(l));
@@ -104,4 +114,4 @@ export async function main(input = process.stdin) {
   die('uso: advpl.mjs compile <fonte...> | advpl.mjs --stdin <config.json>');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = await main();
+if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main();

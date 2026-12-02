@@ -4,7 +4,7 @@
   "private": true,
   "description": "Compila e depura ADVPL/TLPP por um agente de IA (code mode), sem VS Code e sem a senha passar pelo agente.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT OR Apache-2.0",
   "engines": { "node": ">=20.11" },
   "bin": { "advpl-compile": "bin/compile.mjs", "advpl-debug": "bin/debug.mjs" },
   "scripts": { "test": "node src/advpl.test.mjs" },

@@ -3,12 +3,12 @@
 // Sem ADVPL_BRIDGE: node src/agent.mjs $ADVPL_CONFIG (padrão ./advpl.config.json), PROTHEUS_USER/PROTHEUS_PSW no ambiente.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { startDap } from './dap.mjs';
 
 export function bridge(env = process.env) {
   if (env.ADVPL_BRIDGE) { const [cmd, ...args] = JSON.parse(env.ADVPL_BRIDGE); return [cmd, args]; }
-  return [process.execPath, [new URL('./agent.mjs', import.meta.url).pathname, env.ADVPL_CONFIG ?? 'advpl.config.json']];
+  return [process.execPath, [join(import.meta.dirname, 'agent.mjs'), env.ADVPL_CONFIG ?? 'advpl.config.json']];
 }
 
 // Devolve o resumo do runner: {ok, exit, lines}.

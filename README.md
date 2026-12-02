@@ -20,7 +20,7 @@ agente ── bin/compile.mjs ─┐                      ┌─ advpls cli ─�
 
 ## Instalação
 
-Requer Node 20.11+ em Linux ou macOS.
+Requer Node 20.11+ em Linux, macOS ou Windows.
 
 ```bash
 git clone https://github.com/fRPenha/advpl-agent-tools && cd advpl-agent-tools
@@ -48,6 +48,8 @@ node bin/debug.mjs src/meufonte.prw 8,12 u_meufonte NI NSOMA
 
 - `compile.mjs` devolve `{ok, exit, lines}` com erros e avisos. rc 0 = compilou.
 - `debug.mjs` põe breakpoints nas linhas, roda o programa, lê as variáveis pedidas (em maiúsculas) a cada parada e devolve `{breakpoints, paradas:[{line, vars}], fim}`.
+
+No Windows (PowerShell): `$env:PROTHEUS_USER='seu.usuario'; $env:PROTHEUS_PSW='...'` e os mesmos comandos `node`.
 
 Neste modo o agente consegue ler `PROTHEUS_PSW` do próprio ambiente. Para que ele nunca veja a senha, use um broker.
 
@@ -95,17 +97,17 @@ await dap.close();
 ## Segurança
 
 - O servidor, o ambiente e os binários vêm só da config no argumento. O que chega pelo stdin não troca o host, então o agente não consegue mandar a senha para outro lugar.
-- O script INI da compilação vai por pipe (`/dev/stdin`): a senha não toca o disco.
+- O script INI da compilação vai por pipe (`/dev/stdin`): a senha não toca o disco. No Windows, que não tem `/dev/stdin`, o INI vai para um arquivo no temporário do usuário e é apagado ao fim da compilação.
 - No debug, o bridge reescreve o `launch` com token, ambiente e URL da config e apaga token e senha de toda mensagem que volta.
 - A URL do SmartClient HTML não é impressa.
 - Use um usuário e um ambiente de desenvolvimento. Não aponte para produção.
 
 ## Limites
 
-- Só POSIX (Linux, macOS). No Windows falta `/dev/stdin` para o pipe do INI.
+- Windows: só o modo local. O `scripts/install-opt.sh` (modo broker em `/opt`) é só Linux. Compilação e debug no Windows ainda não foram validados contra um AppServer real.
 - Um comando de broker cobre compilar e depurar. Não dá para liberar só um dos dois.
 - O debug usa o SmartClient HTML (`smartclientUrl`). SmartClient desktop não é suportado.
 
 ## Licença
 
-A definir. Os pacotes `@totvs/tds-ls`, `@totvs/tds-da` e `playwright-core` são Apache-2.0 e baixados pelo npm; este repositório não redistribui binários.
+MIT ou Apache-2.0, à sua escolha (`LICENSE-MIT`, `LICENSE-APACHE`). Os pacotes `@totvs/tds-ls`, `@totvs/tds-da` e `playwright-core` são Apache-2.0 e baixados pelo npm; este repositório não redistribui binários.

@@ -21,12 +21,12 @@ assert.match(s, /^psw=p$/m);
 assert.match(s, /^program=\/a\.prw,\/b\.prw$/m);
 // Quebra de linha ou macro na senha seria injeção no INI: o runner recusa.
 for (const bad of ['x\n[evil]', 'a${B}']) {
-  const r = spawnSync(process.execPath, [new URL('./advpl.mjs', import.meta.url).pathname, '--stdin', cfgFile], {
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'advpl.mjs'), '--stdin', cfgFile], {
     input: JSON.stringify({ files: [{ name: 'a.prw', content: '' }] }), env: { ...process.env, PROTHEUS_USER: 'u', PROTHEUS_PSW: bad } });
   assert.equal(r.status, 2, `senha ${JSON.stringify(bad)} devia ser recusada`);
 }
 // Fluxo completo pelo --stdin: conecta em 127.0.0.1:1, falha e devolve JSON com ok:false.
-const r = spawnSync(process.execPath, [new URL('./advpl.mjs', import.meta.url).pathname, '--stdin', cfgFile], {
+const r = spawnSync(process.execPath, [join(import.meta.dirname, 'advpl.mjs'), '--stdin', cfgFile], {
   input: JSON.stringify({ config: { ...cfg, server: '10.9.9.9' }, files: [{ name: 'T.PRW', content: Buffer.from('User Function T()\nReturn\n').toString('base64') }] }),
   env: { ...process.env, PROTHEUS_USER: 'u', PROTHEUS_PSW: 'p' } });
 const res = JSON.parse(r.stdout.toString());
@@ -38,7 +38,7 @@ assert.ok(!r.stdout.toString().includes('psw'), 'senha vazou na saída');
 // Debug: o launch do agente não troca servidor, ambiente, token nem navegador; token e senha somem da saída.
 const la = launchArgs({ program: 'u_x', token: 'do-agente', environment: 'prod', smartclientUrl: 'http://evil/', webNavigator: '/bin/sh', server: 'evil' },
   { environment: 'env', smartclientUrl: 'https://dev/webapp/' }, 'TOK', '/d');
-assert.deepEqual([la.program, la.token, la.environment, la.smartclientUrl, la.webNavigator, la.server], ['u_x', 'TOK', 'env', 'https://dev/webapp/', '/d/nav.sh', undefined]);
+assert.deepEqual([la.program, la.token, la.environment, la.smartclientUrl, la.webNavigator, la.server], ['u_x', 'TOK', 'env', 'https://dev/webapp/', process.platform === 'win32' ? process.execPath : '/d/nav.sh', undefined]);
 assert.equal(redact('{"a":"xTOKy p s"}', ['TOK', 'p s', undefined]), '{"a":"x***y ***"}');
 console.log('ok', JSON.stringify(res));
 { // fonte do agente cai no tmp só pelo nome, sem path traversal
