@@ -94,6 +94,49 @@ console.log(await locals(dap, body.threadId, ['NI']));
 await dap.close();
 ```
 
+## Testar no Windows
+
+O suporte a Windows ainda não foi validado contra um AppServer real. Este roteiro serve para isso. Use um ambiente de desenvolvimento.
+
+1. **Instale** (PowerShell, Node 20.11+):
+
+   ```powershell
+   git clone https://github.com/fRPenha/advpl-agent-tools; cd advpl-agent-tools
+   npm install
+   npm test
+   npx playwright-core install chromium-headless-shell
+   ```
+
+   O `npm test` deve terminar com `ok: transporte e nextOf`. A linha `Could not connect to server` antes disso é esperada.
+
+2. **Instale a skill** para o agente saber quando usar as CLIs:
+
+   ```powershell
+   Copy-Item -Recurse skills\advpl "$env:USERPROFILE\.claude\skills\advpl"
+   ```
+
+3. **Crie o `advpl.config.json`** a partir do `config.example.json`. No JSON, caminho do Windows usa barra dupla ou barra normal: `"includes": ["C:\\totvs\\includes"]` ou `["C:/totvs/includes"]`. O `build` é a versão do AppServer (ex.: `7.00.240223P`), a mesma que aparece na conexão do VS Code (TDS). Se o SmartClient HTML usar certificado de CA interna, defina `$env:ADVPL_INSECURE_TLS='1'`.
+
+4. **Compile o exemplo:**
+
+   ```powershell
+   $env:PROTHEUS_USER='seu.usuario'; $env:PROTHEUS_PSW='...'
+   node bin/compile.mjs examples/cdbgtst.prw
+   ```
+
+   Esperado: `"ok":true` e código de saída 0.
+
+5. **Depure o exemplo**, com breakpoint na linha 8 (`nSoma += nI * 10`):
+
+   ```powershell
+   $env:ADVPL_MAX_STOPS='5'
+   node bin/debug.mjs examples/cdbgtst.prw 8 u_cdbgtst NI NSOMA
+   ```
+
+   Esperado: cinco paradas na linha 8, com `NI` de 1 a 5 e `NSOMA` em 0, 10, 30, 60 e 100.
+
+6. **Devolva** o JSON de cada passo e, se der erro, a mensagem completa do terminal. Não envie a URL do SmartClient, o token nem prints que mostrem esses dados.
+
 ## Segurança
 
 - O servidor, o ambiente e os binários vêm só da config no argumento. O que chega pelo stdin não troca o host, então o agente não consegue mandar a senha para outro lugar.
