@@ -1,0 +1,10 @@
+{
+  "server": "appserver.example.com",
+  "port": 1234,
+  "secure": true,
+  "build": "7.00.240223P",
+  "environment": "ambiente",
+  "user": "usuario",
+  "advpls": "/opt/advpl-agent-tools/advpls",
+  "includes": ["/opt/advpl-agent-tools/includes"]
+}
