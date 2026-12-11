@@ -2,3 +2,4 @@ node_modules/
 advpl.config.json
 advpl.profiles.json
 console_error.log
+examples/s01.config.json
