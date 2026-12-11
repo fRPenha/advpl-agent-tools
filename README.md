@@ -38,6 +38,20 @@ Copie `config.example.json` para `advpl.config.json` e ajuste servidor, porta, b
 
 ## Uso
 
+### Verificação local de sintaxe
+
+```bash
+node bin/check.mjs src/meufonte.prw src/outro.tlpp
+```
+
+O `advpl-check` recebe caminhos explícitos dos fontes alterados e usa o motor oficial TDS local. O comando funciona sem VS Code, credenciais ou conexão com AppServer. Use-o antes da compilação quando quiser uma revisão rápida de sintaxe.
+
+O check lê `ADVPL_CONFIG` (padrão `./advpl.config.json`) e usa os campos `includes` e `advpls`. Caminhos relativos em `includes` partem do diretório de execução. O check lê fontes em CP1252 por padrão. Para fontes UTF-8, defina `"encoding": "utf-8"` na configuração.
+
+A saída é um JSON com `files`. Cada item tem `file`, `status` e `diagnostics` com linha a partir de 1, severidade LSP e mensagem. `ok` indica que o motor respondeu sem erros. `error` indica erro de análise. `inconclusive` traz um `reason` para casos como include ausente, arquivo ilegível ou diagnóstico que não chegou a tempo.
+
+O código de saída é 0 quando o comando devolve um relatório, inclusive com erros de análise. Consulte o `status` de cada arquivo. Sem caminhos, o comando mostra o uso e sai com código 2. A compilação e o teste no ambiente continuam necessários.
+
 ### Modo local (credencial no ambiente)
 
 ```bash
@@ -52,6 +66,28 @@ node bin/debug.mjs src/meufonte.prw 8,12 u_meufonte NI NSOMA
 No Windows (PowerShell): `$env:PROTHEUS_USER='seu.usuario'; $env:PROTHEUS_PSW='...'` e os mesmos comandos `node`.
 
 Neste modo o agente consegue ler `PROTHEUS_PSW` do próprio ambiente. Para que ele nunca veja a senha, use um broker.
+
+### Perfis nomeados no modo local
+
+Crie um arquivo de configuração por ambiente no formato de `config.example.json`. Preencha o servidor, o ambiente e, se quiser, o campo `user`. Mantenha a senha em `PROTHEUS_PSW` no ambiente da sessão. Se `PROTHEUS_USER` estiver definido, ele tem precedência sobre `user`.
+
+Crie `advpl.profiles.json` com os nomes e caminhos dos arquivos:
+
+```json
+{
+  "dev": "config/dev.json",
+  "qa": "config/qa.json"
+}
+```
+
+Os caminhos do mapa partem da pasta de `advpl.profiles.json`. Os caminhos dentro de cada configuração seguem as regras do modo local. Se o mapa estiver em outro local, aponte `ADVPL_PROFILES` para ele.
+
+```bash
+node bin/compile.mjs --profile dev src/meufonte.prw
+node bin/debug.mjs --profile qa src/meufonte.prw 8,12 u_meufonte NI NSOMA
+```
+
+Na API Node, passe `{ profile: 'dev' }` como segundo argumento de `compile` ou primeiro de `debugSession`. Sem perfil, o modo local continua usando `ADVPL_CONFIG`. Com `ADVPL_BRIDGE`, o destino vem do comando fixo do broker e `--profile` é rejeitado. O `advpl-check` continua usando `ADVPL_CONFIG`.
 
 ### Modo broker (a senha fica fora do agente)
 
@@ -75,6 +111,7 @@ Se o broker isola o filho (por exemplo `systemd` com `DynamicUser` e `ProtectHom
 | Variável | Uso |
 |---|---|
 | `ADVPL_CONFIG` | Config do modo local (padrão `./advpl.config.json`) |
+| `ADVPL_PROFILES` | Mapa dos perfis locais (padrão `./advpl.profiles.json`) |
 | `ADVPL_BRIDGE` | Comando do broker, array JSON |
 | `CHROMIUM` | Executável do Chromium, se o `playwright-core` não achar o seu |
 | `ADVPL_INSECURE_TLS=1` | Aceita certificado de CA interna no SmartClient HTML |
@@ -83,9 +120,10 @@ Se o broker isola o filho (por exemplo `systemd` com `DynamicUser` e `ProtectHom
 ### Pelo código (code mode)
 
 ```js
-import { compile, debugSession } from './src/client.mjs';
+import { check, compile, debugSession } from './src/client.mjs';
 import { locals } from './src/dap.mjs';
 
+console.log(await check(['src/a.prw']));
 const r = await compile(['src/a.prw']);
 const dap = debugSession();
 await dap.start('u_a', [{ path: 'src/a.prw', lines: [8] }]);

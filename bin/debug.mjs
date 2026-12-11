@@ -1,14 +1,22 @@
 #!/usr/bin/env node
 // Depura um fonte: breakpoints nas linhas, roda o programa e lê variáveis a cada parada.
-// Uso: debug.mjs <fonte> <linha[,linha...]> <programa> [VAR...]   (ADVPL expõe variáveis em maiúsculas)
+// Uso: debug.mjs [--profile <nome>] <fonte> <linha[,linha...]> <programa> [VAR...]
 // Saída: JSON {breakpoints, paradas:[{line, vars}], fim}. ADVPL_MAX_STOPS limita as paradas (padrão 20).
 import { debugSession } from '../src/client.mjs';
 import { locals } from '../src/dap.mjs';
+import { profileArgs } from '../src/profiles.mjs';
 
-const [fonte, linhas, programa, ...vars] = process.argv.slice(2);
-if (!programa) { console.error('uso: debug.mjs <fonte> <linha[,linha...]> <programa> [VAR...]'); process.exit(2); }
+let fonte, linhas, programa, vars, dap;
+try {
+  const { profile, positionals } = profileArgs(process.argv.slice(2));
+  [fonte, linhas, programa, ...vars] = positionals;
+  if (!programa) throw new Error('uso: debug.mjs [--profile <nome>] <fonte> <linha[,linha...]> <programa> [VAR...]');
+  dap = debugSession({ profile });
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
 const max = Number(process.env.ADVPL_MAX_STOPS ?? 20);
-const dap = debugSession();
 const r = { paradas: [] };
 try {
   r.breakpoints = await dap.start(programa, [{ path: fonte, lines: linhas.split(',').map(Number) }]);

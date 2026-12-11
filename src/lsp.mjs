@@ -1,5 +1,4 @@
 // Cliente LSP mínimo para o `advpls language-server` (stdio).
-// Só o que o debug precisa: initialize, $totvsserver/connect e $totvsserver/authentication.
 import { spawn } from 'node:child_process';
 
 // Framing Content-Length (LSP e DAP usam o mesmo).
@@ -20,21 +19,34 @@ export function onFrames(stream, cb) {
   });
 }
 
-export function startLsp(bin, { cwd, env } = {}) {
+export function startLsp(bin, { cwd, env, onMessage } = {}) {
   const p = spawn(bin, ['language-server'], { cwd, env, stdio: ['pipe', 'pipe', 'ignore'] });
   let seq = 0;
   const pending = new Map();
   onFrames(p.stdout, (msg) => {
-    if (msg.id != null && pending.has(msg.id)) { // resposta; notificações e requests do servidor são ignorados
+    if (!msg.method && msg.id != null && pending.has(msg.id)) {
       const { ok, ko } = pending.get(msg.id); pending.delete(msg.id);
       msg.error ? ko(new Error(msg.error.message)) : ok(msg.result);
-    }
+    } else if (msg.method) onMessage?.(msg);
   });
   const send = (o) => p.stdin.write(frame({ jsonrpc: '2.0', ...o }));
   const request = (method, params) => new Promise((ok, ko) => { const id = ++seq; pending.set(id, { ok, ko }); send({ id, method, params }); });
-  const exited = new Promise((r) => p.on('exit', (code) => { for (const { ko } of pending.values()) ko(new Error(`advpls saiu (${code})`)); r(code); }));
+  const exited = new Promise((resolve) => {
+    const stop = (error, code) => {
+      for (const { ko } of pending.values()) ko(error);
+      pending.clear();
+      resolve(code);
+    };
+    p.once('error', (error) => stop(error, null));
+    p.once('close', (code) => stop(new Error(`advpls saiu (${code})`), code));
+  });
+  p.stdin.on('error', (error) => {
+    for (const { ko } of pending.values()) ko(error);
+    pending.clear();
+  });
   return {
     request, notify: (method, params) => send({ method, params }), exited,
+    respond: (id, result) => send({ id, result }),
     close: () => { try { send({ id: ++seq, method: 'shutdown' }); send({ method: 'exit' }); } catch {} setTimeout(() => p.kill(), 500).unref(); },
   };
 }

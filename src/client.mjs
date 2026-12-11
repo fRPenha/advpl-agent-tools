@@ -5,15 +5,21 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { startDap } from './dap.mjs';
+import { profileConfig } from './profiles.mjs';
+export { check } from './check.mjs';
 
-export function bridge(env = process.env) {
+export function bridge(env = process.env, profile) {
+  if (profile !== undefined) {
+    if (env.ADVPL_BRIDGE) throw new Error('--profile exige modo local. ADVPL_BRIDGE já define o destino no broker.');
+    return [process.execPath, [join(import.meta.dirname, 'agent.mjs'), profileConfig(profile, env.ADVPL_PROFILES)]];
+  }
   if (env.ADVPL_BRIDGE) { const [cmd, ...args] = JSON.parse(env.ADVPL_BRIDGE); return [cmd, args]; }
   return [process.execPath, [join(import.meta.dirname, 'agent.mjs'), env.ADVPL_CONFIG ?? 'advpl.config.json']];
 }
 
 // Devolve o resumo do runner: {ok, exit, lines}.
-export async function compile(paths) {
-  const [cmd, args] = bridge();
+export async function compile(paths, { profile } = {}) {
+  const [cmd, args] = bridge(process.env, profile);
   const p = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'inherit'] });
   const closed = new Promise((r) => p.on('close', r));
   p.stdin.end(JSON.stringify({ files: paths.map((f) => ({ name: basename(f), content: readFileSync(f).toString('base64') })) }));
@@ -27,8 +33,8 @@ export async function compile(paths) {
 
 // Sessão DAP que abre o SmartClient HTML sozinha (playwright-core, headless).
 // A URL pode carregar a chave de debug: nunca vai para a saída.
-export function debugSession() {
-  const [cmd, args] = bridge();
+export function debugSession({ profile } = {}) {
+  const [cmd, args] = bridge(process.env, profile);
   const dap = startDap(cmd, args);
   let browser, erroNavegador;
   dap.on('advpl/openUrl', async ({ url }) => {

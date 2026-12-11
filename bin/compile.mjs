@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 // Compila fontes ADVPL/TLPP. Saída: JSON {ok, exit, lines}. rc 0 = compilou.
-// Uso: compile.mjs <fonte...>   (transporte: veja src/client.mjs)
+// Uso: compile.mjs [--profile <nome>] <fonte...>
 import { compile } from '../src/client.mjs';
+import { profileArgs } from '../src/profiles.mjs';
 
-const fontes = process.argv.slice(2);
-if (!fontes.length) { console.error('uso: compile.mjs <fonte...>'); process.exit(2); }
-const r = await compile(fontes);
-console.log(JSON.stringify(r));
-process.exitCode = r.ok ? 0 : 1;
+try {
+  const { profile, positionals: fontes } = profileArgs(process.argv.slice(2));
+  if (!fontes.length) throw new Error('uso: compile.mjs [--profile <nome>] <fonte...>');
+  const r = await compile(fontes, { profile });
+  console.log(JSON.stringify(r));
+  process.exitCode = r.ok ? 0 : 1;
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 2;
+}

@@ -114,4 +114,4 @@ export async function main(input = process.stdin) {
   die('uso: advpl.mjs compile <fonte...> | advpl.mjs --stdin <config.json>');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main();

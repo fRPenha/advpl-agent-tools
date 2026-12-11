@@ -7,13 +7,21 @@ description: "Compila e depura fontes ADVPL/TLPP (Protheus) sem VS Code, pelas C
 
 Ferramentas em `<repo>` (o clone do advpl-agent-tools). A credencial vem do ambiente ou do broker em `ADVPL_BRIDGE`. Nunca peça a senha no chat.
 
+## Checar antes de compilar
+
+```bash
+node <repo>/bin/check.mjs <fonte>...
+```
+
+Sem senha e sem AppServer. Lê `ADVPL_CONFIG` (campos `includes`, `advpls`, `encoding`). Saída: `{files:[{file,status,diagnostics}]}` com `ok`, `error` ou `inconclusive` (`reason` diz por quê). `ok` não garante que compila: o check não resolve símbolos do RPO.
+
 ## Compilar
 
 ```bash
 node <repo>/bin/compile.mjs <fonte...>
 ```
 
-Saída: `{ok, exit, lines}`. Com `ok:false`, leia `lines` (código do erro e linha), corrija o fonte e compile de novo. Nome de fonte só com `[a-z0-9_.-]`.
+Com várias configs locais, use `--profile <nome>` (mapa em `ADVPL_PROFILES`); `ADVPL_BRIDGE` recusa `--profile`. Saída: `{ok, exit, lines}`. Com `ok:false`, leia `lines` (código do erro e linha), corrija o fonte e compile de novo. Nome de fonte só com `[a-z0-9_.-]`.
 
 ## Depurar
 
