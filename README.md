@@ -20,23 +20,33 @@ agente ── bin/compile.mjs ─┐                      ┌─ advpls cli ─�
 
 ## Instalação
 
-Requer Node 20.11+ em Linux, macOS ou Windows.
+Requer Git e Node 20.11+ com npm. Os exemplos sintéticos abaixo dispensam credenciais, includes externos, navegador e AppServer.
+
+### Linux (Bash)
 
 ```bash
-git clone https://github.com/fRPenha/advpl-agent-tools && cd advpl-agent-tools
+git clone https://github.com/fRPenha/advpl-agent-tools
+cd advpl-agent-tools
 npm ci
 npm test
-```
-
-O `npm ci` baixa o `advpls`, o `debugAdapter` e o `playwright-core`. Para experimentar o check no Linux, use os fontes sintéticos do repositório. Eles dispensam credenciais, includes externos e AppServer.
-
-```bash
 ADVPL_CONFIG=examples/check.config.json node bin/check.mjs examples/check-ok.prw examples/check-erro.prw
 ```
 
-No PowerShell, defina `$env:ADVPL_CONFIG = 'examples/check.config.json'` e rode o mesmo comando a partir de `node`. Remova a variável com `Remove-Item Env:ADVPL_CONFIG` ao terminar.
+### Windows (PowerShell)
 
-O primeiro arquivo deve retornar `ok` e o segundo, `error`. Para listar os argumentos, rode `node bin/check.mjs --help`, `node bin/compile.mjs --help` ou `node bin/debug.mjs --help`.
+```powershell
+git clone https://github.com/fRPenha/advpl-agent-tools
+Set-Location advpl-agent-tools
+npm.cmd ci
+npm.cmd test
+$env:ADVPL_CONFIG = 'examples/check.config.json'
+node bin/check.mjs examples/check-ok.prw examples/check-erro.prw
+Remove-Item Env:ADVPL_CONFIG
+```
+
+O primeiro arquivo deve retornar `ok` e o segundo, `error`. O `npm test` inclui uma falha de conexão esperada com o loopback. Para listar os argumentos, rode `node bin/check.mjs --help`, `node bin/compile.mjs --help` ou `node bin/debug.mjs --help`.
+
+O npm baixa os binários TDS e o Playwright. Para compilar ou depurar, configure seu AppServer conforme as seções abaixo. Mantenha configs e fontes privados fora de commits e exemplos compartilhados.
 
 Para depurar, o Playwright precisa de um Chromium:
 
@@ -144,15 +154,15 @@ await dap.close();
 
 ## Testar no Windows
 
-O suporte a Windows ainda não foi validado contra um AppServer real. Este roteiro serve para isso. Use um ambiente de desenvolvimento.
+Um usuário relatou que instalou a versão pública no Windows e a usa para compilar, depurar e testar. O roteiro abaixo usa um AppServer de desenvolvimento e serve também para verificar as CLIs desta revisão.
 
 1. **Instale** (PowerShell, Node 20.11+):
 
    ```powershell
    git clone https://github.com/fRPenha/advpl-agent-tools; cd advpl-agent-tools
-   npm ci
-   npm test
-   npx playwright-core install chromium-headless-shell
+   npm.cmd ci
+   npm.cmd test
+   npx.cmd playwright-core install chromium-headless-shell
    ```
 
    O `npm test` também roda os testes do check e dos perfis. A linha `Could not connect to server` antes disso é esperada.
@@ -198,7 +208,7 @@ O suporte a Windows ainda não foi validado contra um AppServer real. Este rotei
 - No Linux x86-64, validamos a instalação limpa, a suíte local e a demonstração do check. A suíte usa loopback e fixtures, sem AppServer. TLPP tem cobertura em fixture local.
 - Em comparação com o compilador de um AppServer de teste, o check concordou em três fontes ADVPL sintéticos e três reais. A comparação com TLPP segue pendente.
 - Compilação e debug foram exercitados com AppServer em uma revisão anterior. A instalação do Chromium e o debug ponta a ponta seguem pendentes nesta revisão.
-- Windows teve relato de uso em revisão anterior. As CLIs atuais ainda aguardam piloto em Windows e macOS. O modo broker instalado em `/opt` é exclusivo do Linux.
+- Há relato de compilação, depuração e testes reais com a versão pública no Windows. A regressão automatizada desta revisão foi executada no Linux. A execução no Windows e no macOS segue pendente. O modo broker instalado em `/opt` é exclusivo do Linux.
 - O motor local pode devolver só o primeiro diagnóstico. Sem o `std.ch` real, o substituto mínimo pode gerar falsos erros em construções que dependem dele. Confirme os diagnósticos na compilação.
 - Um comando de broker cobre compilar e depurar. Não dá para liberar só um dos dois.
 - O debug usa o SmartClient HTML (`smartclientUrl`). SmartClient desktop não é suportado.
