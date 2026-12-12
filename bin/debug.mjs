@@ -6,6 +6,11 @@ import { debugSession } from '../src/client.mjs';
 import { locals } from '../src/dap.mjs';
 import { profileArgs } from '../src/profiles.mjs';
 
+if (process.argv.length === 3 && process.argv[2] === '--help') {
+  console.log('uso: advpl-debug [--profile <nome>] <fonte> <linha[,linha...]> <programa> [VAR...]');
+  process.exit(0);
+}
+
 let fonte, linhas, programa, vars, dap;
 try {
   const { profile, positionals } = profileArgs(process.argv.slice(2));

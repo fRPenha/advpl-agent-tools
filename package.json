@@ -2,7 +2,7 @@
   "name": "advpl-agent-tools",
   "version": "0.1.0",
   "private": true,
-  "description": "Compila e depura ADVPL/TLPP por um agente de IA (code mode), sem VS Code e sem a senha passar pelo agente.",
+  "description": "Verifica sintaxe localmente, compila e depura ADVPL/TLPP por um agente de IA (code mode), sem VS Code.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "engines": { "node": ">=20.11" },
