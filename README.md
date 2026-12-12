@@ -195,9 +195,11 @@ O suporte a Windows ainda não foi validado contra um AppServer real. Este rotei
 
 ## Limites
 
-- O check foi validado no Linux. O motor local pode devolver só o primeiro diagnóstico. Sem o `std.ch` real, o substituto mínimo pode gerar falsos erros em construções que dependem dele. Confirme os diagnósticos na compilação.
-- O piloto das CLIs atuais em Windows e macOS segue pendente.
-- Windows: só o modo local. O `scripts/install-opt.sh` (modo broker em `/opt`) é só Linux. Compilação e debug no Windows ainda não foram validados contra um AppServer real.
+- No Linux x86-64, validamos a instalação limpa, a suíte local e a demonstração do check. A suíte usa loopback e fixtures, sem AppServer. TLPP tem cobertura em fixture local.
+- Em comparação com o compilador de um AppServer de teste, o check concordou em três fontes ADVPL sintéticos e três reais. A comparação com TLPP segue pendente.
+- Compilação e debug foram exercitados com AppServer em uma revisão anterior. A instalação do Chromium e o debug ponta a ponta seguem pendentes nesta revisão.
+- Windows teve relato de uso em revisão anterior. As CLIs atuais ainda aguardam piloto em Windows e macOS. O modo broker instalado em `/opt` é exclusivo do Linux.
+- O motor local pode devolver só o primeiro diagnóstico. Sem o `std.ch` real, o substituto mínimo pode gerar falsos erros em construções que dependem dele. Confirme os diagnósticos na compilação.
 - Um comando de broker cobre compilar e depurar. Não dá para liberar só um dos dois.
 - O debug usa o SmartClient HTML (`smartclientUrl`). SmartClient desktop não é suportado.
 
