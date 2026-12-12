@@ -4,6 +4,11 @@
 import { compile } from '../src/client.mjs';
 import { profileArgs } from '../src/profiles.mjs';
 
+if (process.argv.length === 3 && process.argv[2] === '--help') {
+  console.log('uso: advpl-compile [--profile <nome>] <fonte...>');
+  process.exit(0);
+}
+
 try {
   const { profile, positionals: fontes } = profileArgs(process.argv.slice(2));
   if (!fontes.length) throw new Error('uso: compile.mjs [--profile <nome>] <fonte...>');

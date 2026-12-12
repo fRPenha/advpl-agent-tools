@@ -1,10 +1,10 @@
 # advpl-agent-tools
 
-Compila e depura fontes ADVPL/TLPP a partir de um agente de IA (Claude Code, Codex e similares), sem VS Code.
+Verifica a sintaxe, compila e depura fontes ADVPL/TLPP a partir de um agente de IA (Claude Code, Codex e similares), sem VS Code.
 
-- **Code mode:** o agente chama duas CLIs ou importa um módulo Node. Não há servidor MCP nem definição de ferramenta ocupando contexto.
-- **Nada sai da máquina:** fala direto com o seu AppServer pelos binários da TOTVS (`@totvs/tds-ls` e `@totvs/tds-da`).
-- **A senha não passa pelo agente:** vem do ambiente ou de um broker de credenciais. O token de debug nasce e morre dentro do bridge.
+- **Code mode:** o agente chama as CLIs ou importa um módulo Node. Não há servidor MCP nem definição de ferramenta ocupando contexto.
+- **Conexão direta:** compile e debug falam com o seu AppServer pelos binários da TOTVS (`@totvs/tds-ls` e `@totvs/tds-da`).
+- **Credenciais:** o modo local lê a senha do ambiente. O modo broker mantém a senha fora do agente. O token de debug nasce e morre dentro do bridge.
 
 ## Como funciona
 
@@ -20,15 +20,35 @@ agente ── bin/compile.mjs ─┐                      ┌─ advpls cli ─�
 
 ## Instalação
 
-Requer Node 20.11+ em Linux, macOS ou Windows.
+Requer Git e Node 20.11+ com npm. Os exemplos sintéticos abaixo dispensam credenciais, includes externos, navegador e AppServer.
+
+### Linux (Bash)
 
 ```bash
-git clone https://github.com/fRPenha/advpl-agent-tools && cd advpl-agent-tools
-npm install
+git clone https://github.com/fRPenha/advpl-agent-tools
+cd advpl-agent-tools
+npm ci
 npm test
+ADVPL_CONFIG=examples/check.config.json node bin/check.mjs examples/check-ok.prw examples/check-erro.prw
 ```
 
-O `npm install` baixa o `advpls`, o `debugAdapter` e o `playwright-core`. Para depurar, o Playwright precisa de um Chromium:
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/fRPenha/advpl-agent-tools
+Set-Location advpl-agent-tools
+npm.cmd ci
+npm.cmd test
+$env:ADVPL_CONFIG = 'examples/check.config.json'
+node bin/check.mjs examples/check-ok.prw examples/check-erro.prw
+Remove-Item Env:ADVPL_CONFIG
+```
+
+O primeiro arquivo deve retornar `ok` e o segundo, `error`. O `npm test` inclui uma falha de conexão esperada com o loopback. Para listar os argumentos, rode `node bin/check.mjs --help`, `node bin/compile.mjs --help` ou `node bin/debug.mjs --help`.
+
+O npm baixa os binários TDS e o Playwright. Para compilar ou depurar, configure seu AppServer conforme as seções abaixo. Mantenha configs e fontes privados fora de commits e exemplos compartilhados.
+
+Para depurar, o Playwright precisa de um Chromium:
 
 ```bash
 npx playwright-core install chromium-headless-shell
@@ -134,18 +154,18 @@ await dap.close();
 
 ## Testar no Windows
 
-O suporte a Windows ainda não foi validado contra um AppServer real. Este roteiro serve para isso. Use um ambiente de desenvolvimento.
+Um usuário relatou que instalou a versão pública no Windows e a usa para compilar, depurar e testar. O roteiro abaixo usa um AppServer de desenvolvimento e serve também para verificar as CLIs desta revisão.
 
 1. **Instale** (PowerShell, Node 20.11+):
 
    ```powershell
    git clone https://github.com/fRPenha/advpl-agent-tools; cd advpl-agent-tools
-   npm install
-   npm test
-   npx playwright-core install chromium-headless-shell
+   npm.cmd ci
+   npm.cmd test
+   npx.cmd playwright-core install chromium-headless-shell
    ```
 
-   O `npm test` deve terminar com `ok: transporte e nextOf`. A linha `Could not connect to server` antes disso é esperada.
+   O `npm test` também roda os testes do check e dos perfis. A linha `Could not connect to server` antes disso é esperada.
 
 2. **Instale a skill** para o agente saber quando usar as CLIs:
 
@@ -185,7 +205,11 @@ O suporte a Windows ainda não foi validado contra um AppServer real. Este rotei
 
 ## Limites
 
-- Windows: só o modo local. O `scripts/install-opt.sh` (modo broker em `/opt`) é só Linux. Compilação e debug no Windows ainda não foram validados contra um AppServer real.
+- No Linux x86-64, validamos a instalação limpa, a suíte local e a demonstração do check. A suíte usa loopback e fixtures, sem AppServer. TLPP tem cobertura em fixture local.
+- Em comparação com o compilador de um AppServer de teste, o check concordou em três fontes ADVPL sintéticos e três reais. A comparação com TLPP segue pendente.
+- Compilação e debug foram exercitados com AppServer em uma revisão anterior. A instalação do Chromium e o debug ponta a ponta seguem pendentes nesta revisão.
+- Há relato de compilação, depuração e testes reais com a versão pública no Windows. A regressão automatizada desta revisão foi executada no Linux. A execução no Windows e no macOS segue pendente. O modo broker instalado em `/opt` é exclusivo do Linux.
+- O motor local pode devolver só o primeiro diagnóstico. Sem o `std.ch` real, o substituto mínimo pode gerar falsos erros em construções que dependem dele. Confirme os diagnósticos na compilação.
 - Um comando de broker cobre compilar e depurar. Não dá para liberar só um dos dois.
 - O debug usa o SmartClient HTML (`smartclientUrl`). SmartClient desktop não é suportado.
 

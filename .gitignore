@@ -2,4 +2,6 @@ node_modules/
 advpl.config.json
 advpl.profiles.json
 console_error.log
-examples/s01.config.json
+examples/*.config.json
+!examples/check.config.json
+!examples/rpo-example.config.json
